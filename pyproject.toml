@@ -1,0 +1,10 @@
+[tool.pytest.ini_options]
+# Without this, `pytest tests/` (as opposed to `python -m pytest tests/`,
+# which implicitly adds the cwd to sys.path) can't find the `agent`
+# package -- confirmed for real: CI's bare `pytest tests/ -v` failed with
+# ModuleNotFoundError: No module named 'agent' on the very first push,
+# while the same command locally happened to work only because it was
+# invoked as `python -m pytest`. This makes both invocations behave the
+# same way, regardless of how pytest is launched.
+pythonpath = ["."]
+testpaths = ["tests"]
