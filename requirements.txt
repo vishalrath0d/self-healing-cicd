@@ -2,3 +2,5 @@
 # (subprocess for `gh`/`git`, urllib for LLM provider calls). Only
 # pytest is needed, and only for running the test suite.
 pytest>=8.0
+
+totally_not_pinned_anywhere  # added by aiops-remediation-agent, run 32751761446
