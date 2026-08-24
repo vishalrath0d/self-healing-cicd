@@ -1,0 +1,5 @@
+- write the full README (architecture diagram, how it works, quick start, the real verified end-to-end run against the live demo repo, known limitations) — same bar as ai-ml-llm-ops and sap-btp-platform-engineering
+- write docs/concepts/ (why two-stage triage, why the allow-list design, state/idempotency)
+- add a GitHub Actions workflow that runs `pytest` on every push (CI for the agent itself)
+- consider: verify open_dependency_pr's own PR by watching its CI checks too, not just retry_workflow
+- any other improvements

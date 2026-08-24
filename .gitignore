@@ -1,0 +1,15 @@
+# Per-machine agent state (which runs it's already processed, its audit
+# log) -- not shared between runs of the agent on different hosts.
+/state/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.venv/
+
+# Real secrets, if ever set via a local .env instead of exported env vars.
+.env
+
+.DS_Store
