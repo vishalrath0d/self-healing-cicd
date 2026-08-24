@@ -201,6 +201,16 @@ came from the regex fast pass, which is exactly the case this project's
 design expects to be the common one. The PR and both issues are left open in
 the repo as the actual evidence, not screenshots.
 
+**A real bug this project's own CI caught on its first run**: `test.yml`'s
+bare `pytest tests/ -v` failed with `ModuleNotFoundError: No module named
+'agent'` ([run `32713053877`](https://github.com/vishalrath0d/self-healing-cicd/actions/runs/32713053877)) —
+it had only ever been run locally as `python -m pytest`, which implicitly
+adds the working directory to `sys.path`; bare `pytest` doesn't. Fixed with
+`pyproject.toml`'s `[tool.pytest.ini_options] pythonpath = ["."]`, reproduced
+the failure locally with a bare `pytest` invocation first, confirmed the fix,
+then verified the real CI run went green
+([run `32713171312`](https://github.com/vishalrath0d/self-healing-cicd/actions/runs/32713171312)).
+
 ## Known limitations / honesty notes
 
 - **Single-repo, single-workflow scope.** `agent/config.py`'s `Settings` takes
