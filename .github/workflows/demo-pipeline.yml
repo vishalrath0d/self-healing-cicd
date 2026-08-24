@@ -1,0 +1,37 @@
+name: demo-pipeline
+
+# The pipeline under management. Triggered by hand (or by the agent's own
+# retry action, which is just gh run rerun on a run this workflow produced)
+# with a chosen failure mode, so there's a real, on-demand way to produce
+# each of the three failure signatures the agent has to triage.
+on:
+  workflow_dispatch:
+    inputs:
+      failure_mode:
+        description: "Failure mode to inject"
+        required: true
+        default: "none"
+        type: choice
+        options:
+          - none
+          - flaky_test
+          - missing_dependency
+          - bad_config
+
+jobs:
+  run-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install demo_app dependencies
+        run: pip install -r demo_app/requirements.txt
+
+      - name: Run demo pipeline
+        env:
+          FAILURE_MODE: ${{ inputs.failure_mode }}
+        run: python demo_app/main.py
