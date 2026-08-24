@@ -128,12 +128,31 @@ def open_dependency_pr(
 
 
 def open_escalation_issue(
-    settings: Settings, run_id: str, run_url: str, triage: TriageResult
+    settings: Settings,
+    run_id: str,
+    run_url: str,
+    triage: TriageResult,
+    extra_note: str = "",
 ) -> RemediationResult:
-    """No code change, no retry -- just a clearly-written issue a human
-    can act on. This is the safe default for anything the agent isn't
-    confident enough (or isn't allowed) to fix itself."""
+    """No code change, no (further) retry -- just a clearly-written issue
+    a human can act on. This is the safe default for anything the agent
+    isn't confident enough (or isn't allowed) to fix itself, and also
+    where a retry_workflow attempt lands if it didn't actually fix
+    things -- see escalate_after_failed_retry below."""
     timestamp = datetime.now(timezone.utc).isoformat()
+    if extra_note:
+        category_note = extra_note
+    elif triage.category == "bad_config":
+        category_note = (
+            "This category is never auto-remediated by design -- a missing/blank "
+            "config value needs a human to supply the correct one, the agent only "
+            "knows one is missing.\n"
+        )
+    else:
+        category_note = (
+            "Confidence was below the threshold to act automatically -- "
+            "needs a human look.\n"
+        )
     issue = subprocess.run(
         [
             "gh", "issue", "create",
@@ -146,14 +165,7 @@ def open_escalation_issue(
             f"method `{triage.method}`)\n"
             f"- Reasoning: {triage.reasoning}\n"
             f"- Evidence: `{triage.evidence}`\n\n"
-            + (
-                "This category is never auto-remediated by design -- a missing/blank "
-                "config value needs a human to supply the correct one, the agent only "
-                "knows one is missing.\n"
-                if triage.category == "bad_config"
-                else "Confidence was below the threshold to act automatically -- "
-                "needs a human look.\n"
-            ),
+            + category_note,
         ],
         check=True,
         capture_output=True,
@@ -161,3 +173,23 @@ def open_escalation_issue(
     )
     issue_url = issue.stdout.strip()
     return RemediationResult(action="open_escalation_issue", detail=issue_url)
+
+
+def escalate_after_failed_retry(
+    settings: Settings, run_id: str, run_url: str, triage: TriageResult, verify_outcome: str
+) -> RemediationResult:
+    """Called by the orchestrator, not by dispatch()'s allow-list, when a
+    retry_workflow attempt didn't actually fix the run (verify_outcome is
+    'failure' or 'timed_out'). Matches the source design this project is
+    based on: "auto-retry... if a test fails persistently, flag it and
+    move on rather than blocking the entire pipeline" -- one automatic
+    retry is attempted, not an unbounded loop, and a still-failing run
+    always ends up in front of a human."""
+    note = (
+        f"An automatic retry was already attempted and did **not** fix this -- "
+        f"the rerun's own outcome was `{verify_outcome}`. Not retrying again "
+        "automatically (this project retries once, not forever) -- needs a human "
+        "look, since a test that fails even on retry is either genuinely broken, "
+        "or flaky enough that a single retry isn't a reliable fix.\n"
+    )
+    return open_escalation_issue(settings, run_id, run_url, triage, extra_note=note)

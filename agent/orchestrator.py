@@ -34,6 +34,18 @@ def run_once(settings: Settings) -> list[RunOutcome]:
         if remediation_result.action == "retry_workflow":
             verify_result = verify.verify_retry(settings, run.run_id)
             verification_outcome = verify_result.outcome
+            if verification_outcome != "success":
+                # The retry didn't fix it -- escalate rather than retry
+                # again or silently give up. See
+                # remediation.escalate_after_failed_retry's docstring.
+                escalation = remediation.escalate_after_failed_retry(
+                    settings, run.run_id, run.url, triage_result, verification_outcome
+                )
+                remediation_result = remediation.RemediationResult(
+                    action=remediation_result.action,
+                    detail=f"{remediation_result.detail}; retry did not fix it, "
+                    f"escalated at {escalation.detail}",
+                )
         else:
             # PR / issue handoffs to a human aren't verified synchronously
             # -- see verify.py's module docstring for why.
